@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>مِرْساة — مخطط الثلاثين يومًا</title>
+<!-- إعدادات تثبيت التطبيق على الهاتف (PWA) -->
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#2F6F6B">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="مِرْساة">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="icon" href="./icon-192.png">
+<style>
+/* ============================================================
+   1) التوكِنز: الألوان، الخطوط، القياسات (Design Tokens)
+   ============================================================ */
+@import url('https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@400..700&family=Tajawal:wght@300;400;500;700;800&display=swap');
+
+:root{
+  --ink:#16232B;
+  --ink-2:#22333B;
+  --parchment:#EFEEE3;
+  --parchment-2:#E7E4D4;
+  --teal:#2F6F6B;
+  --teal-deep:#204F4C;
+  --gold:#C9A227;
+  --gold-soft:#E4C766;
+  --coral:#C1543C;
+  --green:#3F7D58;
+  --ink-text:#1B2A2E;
+  --card-bg:#FFFFFF;
+  --border:rgba(22,35,43,0.12);
+  --shadow:0 6px 20px rgba(22,35,43,0.08);
+  --radius:16px;
+  --font-display:'Reem Kufi', 'Tajawal', sans-serif;
+  --font-body:'Tajawal', 'Segoe UI', Tahoma, sans-serif;
+}
+body.dark{
+  --parchment:#101B20;
+  --parchment-2:#16232B;
+  --card-bg:#1B2A2E;
+  --ink-text:#EAE7DA;
+  --border:rgba(234,231,218,0.12);
+  --shadow:0 6px 24px rgba(0,0,0,0.35);
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--parchment);
+  color:var(--ink-text);
+  font-family:var(--font-body);
+  min-height:100vh;
+  transition:background .3s ease, color .3s ease;
+}
+h1,h2,h3,.brand,.day-num,.stat-num{font-family:var(--font-display);}
+button{font-family:var(--font-body);}
+
+/* ============================================================
+   2) الإطار العام والتنقل
+   ============================================================ */
+.app-shell{max-width:1100px;margin:0 auto;padding:18px 16px 60px;}
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:12px;margin-bottom:18px;flex-wrap:wrap;
+}
+.brand{display:flex;align-items:center;gap:10px;}
+.brand .mark{
+  width:42px;height:42px;border-radius:50%;
+  background:conic-gradient(from -90deg, var(--teal), var(--gold) 70%, var(--teal));
+  display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;
+  box-shadow:var(--shadow);
+}
+.brand h1{font-size:22px;margin:0;letter-spacing:.5px;}
+.brand span{display:block;font-size:12px;color:var(--teal-deep);opacity:.8;font-family:var(--font-body);}
+body.dark .brand span{color:var(--gold-soft);}
+
+.theme-toggle{
+  border:1px solid var(--border);background:var(--card-bg);color:var(--ink-text);
+  border-radius:999px;padding:8px 14px;cursor:pointer;font-size:14px;display:flex;gap:6px;align-items:center;
+  box-shadow:var(--shadow);
+}
+
+nav.tabs{
+  display:flex;gap:6px;background:var(--card-bg);padding:6px;border-radius:999px;
+  box-shadow:var(--shadow);overflow-x:auto;margin-bottom:20px;
+}
+nav.tabs button{
+  border:none;background:transparent;color:var(--ink-text);padding:10px 16px;border-radius:999px;
+  cursor:pointer;font-size:14px;white-space:nowrap;opacity:.65;transition:all .2s ease;
+}
+nav.tabs button.active{background:var(--teal);color:#fff;opacity:1;font-weight:700;}
+
+.card{
+  background:var(--card-bg);border-radius:var(--radius);box-shadow:var(--shadow);
+  padding:18px;margin-bottom:16px;border:1px solid var(--border);
+}
+.row{display:flex;gap:12px;flex-wrap:wrap;}
+.grow{flex:1;min-width:200px;}
+
+/* ============================================================
+   3) عرض اليوم
+   ============================================================ */
+.day-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
+.day-header .nav-arrows{display:flex;gap:6px;}
+.day-header button.nav-btn{
+  background:var(--parchment-2);border:1px solid var(--border);border-radius:10px;
+  width:36px;height:36px;cursor:pointer;font-size:16px;color:var(--ink-text);
+}
+.day-header .date-title{font-size:19px;font-weight:700;}
+.day-header .date-sub{font-size:12px;opacity:.65;}
+
+.ring-wrap{position:relative;width:56px;height:56px;flex-shrink:0;}
+.ring-wrap svg{transform:rotate(-90deg);}
+.ring-wrap .pct{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:800;font-family:var(--font-display);
+}
+
+.task-list{display:flex;flex-direction:column;gap:10px;}
+.task-item{
+  display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;
+  border:1px solid var(--border);background:var(--parchment);cursor:grab;position:relative;
+  transition:transform .15s ease;
+}
+.task-item[draggable="true"]:active{cursor:grabbing;}
+.task-item.done{background:rgba(63,125,88,0.12);}
+.task-item.missed{background:rgba(193,84,60,0.12);}
+.task-item .stripe{width:6px;align-self:stretch;border-radius:6px;}
+.task-item .icon{font-size:20px;width:28px;text-align:center;}
+.task-item .info{flex:1;min-width:0;}
+.task-item .info .name{font-weight:700;font-size:15px;display:flex;align-items:center;gap:6px;}
+.task-item .info .time{font-size:12px;opacity:.65;}
+.task-item .badge{font-size:10px;padding:2px 8px;border-radius:999px;background:var(--teal);color:#fff;opacity:.85;}
+.task-item .check{
+  width:30px;height:30px;border-radius:50%;border:2px solid var(--teal);background:transparent;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;color:transparent;flex-shrink:0;
+}
+.task-item.done .check{background:var(--green);border-color:var(--green);color:#fff;}
+.task-item.missed .check{background:var(--coral);border-color:var(--coral);color:#fff;}
+.task-item .actions{display:flex;gap:4px;}
+.icon-btn{
+  background:transparent;border:none;cursor:pointer;font-size:14px;opacity:.55;padding:6px;border-radius:8px;
+}
+.icon-btn:hover{opacity:1;background:var(--border);}
+.empty-note{opacity:.6;font-size:13px;padding:20px;text-align:center;}
+
+.add-fab{
+  display:inline-flex;align-items:center;gap:8px;background:var(--teal);color:#fff;border:none;
+  padding:10px 18px;border-radius:999px;cursor:pointer;font-size:14px;font-weight:700;box-shadow:var(--shadow);
+}
+.add-fab:hover{background:var(--teal-deep);}
+
+/* ============================================================
+   4) الخطة الشهرية (بطاقات الأيام)
+   ============================================================ */
+.month-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;}
+.day-card{
+  background:var(--card-bg);border:1px solid var(--border);border-radius:14px;padding:14px;
+  cursor:pointer;transition:transform .15s ease, box-shadow .15s ease;
+}
+.day-card:hover{transform:translateY(-3px);box-shadow:var(--shadow);}
+.day-card.today{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-soft) inset;}
+.day-card .dc-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.day-card .dc-num{font-size:15px;font-weight:700;}
+.day-card .dc-mini{display:flex;flex-wrap:wrap;gap:5px;}
+.day-card .dot{width:9px;height:9px;border-radius:50%;}
+.day-card .dc-pct{font-size:11px;opacity:.6;margin-top:6px;}
+
+/* ============================================================
+   5) التقويم
+   ============================================================ */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;}
+.cal-weekday{font-size:11px;opacity:.55;padding:4px 0;}
+.cal-cell{
+  aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:10px;
+  font-size:13px;cursor:pointer;border:1px solid transparent;position:relative;
+}
+.cal-cell.in-plan{background:var(--parchment-2);}
+.cal-cell.done-day{background:rgba(63,125,88,0.22);color:var(--green);font-weight:700;}
+.cal-cell.missed-day{background:rgba(193,84,60,0.2);color:var(--coral);font-weight:700;}
+.cal-cell.today-cell{border-color:var(--gold);font-weight:800;}
+.cal-cell.empty{visibility:hidden;}
+.cal-month-title{font-weight:700;margin:14px 0 8px;font-size:15px;}
+
+/* ============================================================
+   6) الإحصائيات
+   ============================================================ */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;}
+.stat-box{background:var(--parchment);border:1px solid var(--border);border-radius:14px;padding:14px;}
+.stat-num{font-size:26px;font-weight:700;color:var(--teal-deep);}
+body.dark .stat-num{color:var(--gold-soft);}
+.stat-label{font-size:12px;opacity:.65;margin-top:4px;}
+.bars{display:flex;align-items:flex-end;gap:4px;height:120px;margin-top:14px;}
+.bar{flex:1;background:var(--teal);border-radius:4px 4px 0 0;min-height:2px;position:relative;}
+.bar.low{background:var(--coral);}
+.bar.mid{background:var(--gold);}
+
+/* ============================================================
+   7) الإعدادات والنماذج
+   ============================================================ */
+label{font-size:13px;font-weight:600;display:block;margin-bottom:6px;}
+input[type=text],input[type=number],input[type=time],select{
+  width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--border);
+  background:var(--parchment);color:var(--ink-text);font-family:var(--font-body);font-size:14px;
+}
+input[type=color]{width:52px;height:38px;border:none;border-radius:10px;background:none;cursor:pointer;}
+.field{margin-bottom:12px;}
+.chips{display:flex;flex-wrap:wrap;gap:6px;}
+.chip{
+  border:1px solid var(--border);border-radius:999px;padding:6px 12px;font-size:12px;cursor:pointer;background:var(--parchment);
+}
+.chip.selected{background:var(--teal);color:#fff;border-color:var(--teal);}
+.emoji-row{display:flex;flex-wrap:wrap;gap:6px;}
+.emoji-btn{
+  font-size:18px;border:1px solid var(--border);background:var(--parchment);border-radius:10px;
+  width:38px;height:38px;cursor:pointer;
+}
+.emoji-btn.selected{border-color:var(--gold);background:rgba(201,162,39,.18);}
+.btn{
+  border:none;border-radius:10px;padding:10px 16px;cursor:pointer;font-size:14px;font-weight:700;
+}
+.btn.primary{background:var(--teal);color:#fff;}
+.btn.primary:hover{background:var(--teal-deep);}
+.btn.ghost{background:transparent;border:1px solid var(--border);color:var(--ink-text);}
+.btn.danger{background:var(--coral);color:#fff;}
+
+/* ============================================================
+   8) النافذة المنبثقة (Modal)
+   ============================================================ */
+.overlay{
+  position:fixed;inset:0;background:rgba(16,27,32,0.55);display:none;align-items:center;justify-content:center;
+  z-index:50;padding:16px;
+}
+.overlay.open{display:flex;}
+.modal{
+  background:var(--card-bg);border-radius:18px;padding:22px;max-width:480px;width:100%;
+  max-height:88vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.3);
+  animation:pop .18s ease;
+}
+@keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+.modal h3{margin-top:0;}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;}
+
+/* ============================================================
+   9) استجابة وحركات عامة
+   ============================================================ */
+@media (max-width:640px){
+  .day-header .date-title{font-size:16px;}
+  .app-shell{padding:12px 10px 50px;}
+}
+@media (prefers-reduced-motion: reduce){
+  *{animation:none !important;transition:none !important;}
+}
+.fade-in{animation:fadein .25s ease;}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.toast{
+  position:fixed;bottom:20px;right:20px;background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;
+  font-size:13px;box-shadow:var(--shadow);z-index:100;animation:fadein .2s ease;
+}
+</style>
+</head>
+<body>
+<div class="app-shell" id="app"></div>
+<div class="overlay" id="overlay"><div class="modal" id="modalBody"></div></div>
+<div id="toastHost"></div>
+
+<script>
+/* ==================================================================================
+   مِرْساة — مخطط الثلاثين يومًا
+   ملاحظة تقنية: كل الكود مجمّع في ملف واحد لضمان عمل التخزين المحلي والمعاينة الفورية،
+   لكنه مقسّم هنا داخليًا إلى وحدات واضحة تحاكي فصل HTML/CSS/JS كما طلب المستخدم:
+   [الحالة والتخزين] - [أدوات التاريخ] - [مواقيت الصلاة] - [منطق المهام]
+   - [الواجهات: اليوم / الشهر / التقويم / الإحصائيات / الإعدادات] - [الأحداث] - [التشغيل]
+   ================================================================================== */
+
+/* ---------------------------------------------------------------
+   1) الحالة (State) والتخزين المحلي (LocalStorage)
+   --------------------------------------------------------------- */
+const STORAGE_KEY = 'timePlannerState_v1';
+
+function pad(n){ return n.toString().padStart(2,'0'); }
+function todayISO(){ const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+
+function defaultState(){
+  return {
+    settings:{
+      dayStartHour:10, dayStartMinute:0,
+      city:'الإسكندرية', country:'مصر',
+      theme:'light'
+    },
+    planStartDate: todayISO(),
+    tasks:[
+      {id:'fajr', name:'صلاة الفجر', icon:'🕌', color:'#2F6F6B', startTime:'04:30', duration:15, repeatType:'daily', weekDays:[], dates:[], taskType:'fixed', isPrayer:true, prayerKey:'Fajr', category:'worship', notify:{enabled:true, before:[10]}},
+      {id:'dhuhr', name:'صلاة الظهر', icon:'🕌', color:'#2F6F6B', startTime:'12:30', duration:15, repeatType:'daily', weekDays:[], dates:[], taskType:'fixed', isPrayer:true, prayerKey:'Dhuhr', category:'worship', notify:{enabled:true, before:[10]}},
+      {id:'asr', name:'صلاة العصر', icon:'🕌', color:'#2F6F6B', startTime:'16:00', duration:15, repeatType:'daily', weekDays:[], dates:[], taskType:'fixed', isPrayer:true, prayerKey:'Asr', category:'worship', notify:{enabled:true, before:[10]}},
+      {id:'maghrib', name:'صلاة المغرب', icon:'🕌', color:'#2F6F6B', startTime:'19:15', duration:15, repeatType:'daily', weekDays:[], dates:[], taskType:'fixed', isPrayer:true, prayerKey:'Maghrib', category:'worship', notify:{enabled:true, before:[10]}},
+      {id:'isha', name:'صلاة العشاء', icon:'🕌', color:'#2F6F6B', startTime:'20:45', duration:15, repeatType:'daily', weekDays:[], dates:[], taskType:'fixed', isPrayer:true, prayerKey:'Isha', category:'worship', notify:{enabled:true, before:[10]}},
+      {id:'quran', name:'ورد القرآن', icon:'📖', color:'#C9A227', startTime:'06:00', duration:20, repeatType:'daily', weekDays:[], dates:[], taskType:'fixed', isPrayer:false, category:'learning', notify:{enabled:false, before:[]}},
+      {id:'english', name:'دراسة اللغة الإنجليزية', icon:'🎓', color:'#204F4C', startTime:'18:00', duration:60, repeatType:'daily', weekDays:[], dates:[], taskType:'fixed', isPrayer:false, category:'study', notify:{enabled:false, before:[]}}
+    ],
+    completions:{},
+    dayOrder:{},
+    prayerTimesCache:{},
+    ui:{ activeTab:'day', selectedDate: todayISO(), calMonthOffset:0 }
+  };
+}
+
+let state = loadState();
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    // دمج آمن مع الإعدادات الافتراضية في حال إضافة حقول جديدة مستقبلاً
+    const def = defaultState();
+    return Object.assign(def, parsed, {
+      settings: Object.assign(def.settings, parsed.settings),
+      ui: Object.assign(def.ui, parsed.ui||{})
+    });
+  }catch(e){
+    console.warn('تعذّرت قراءة البيانات المحفوظة، سيتم البدء من جديد.', e);
+    return defaultState();
+  }
+}
+
+function saveState(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }catch(e){
+    console.error('فشل حفظ البيانات محليًا', e);
+    showToast('تعذّر حفظ البيانات في هذا المتصفح');
+  }
+}
+
+function showToast(msg){
+  const host = document.getElementById('toastHost');
+  const el = document.createElement('div');
+  el.className='toast';
+  el.textContent=msg;
+  host.appendChild(el);
+  setTimeout(()=>el.remove(), 2600);
+}
+
+/* ---------------------------------------------------------------
+   2) أدوات التاريخ والوقت
+   --------------------------------------------------------------- */
+function addDays(iso, n){
+  const [y,m,d] = iso.split('-').map(Number);
+  const dt = new Date(y, m-1, d);
+  dt.setDate(dt.getDate()+n);
+  return `${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}`;
+}
+function dateObj(iso){ const [y,m,d]=iso.split('-').map(Number); return new Date(y,m-1,d); }
+function weekdayOf(iso){ return dateObj(iso).getDay(); }
+const WEEKDAY_NAMES = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const MONTH_NAMES = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+
+function humanDate(iso){
+  const d = dateObj(iso);
+  return `${WEEKDAY_NAMES[d.getDay()]}، ${d.getDate()} ${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
+}
+function planDates(){
+  const arr=[];
+  for(let i=0;i<30;i++) arr.push(addDays(state.planStartDate, i));
+  return arr;
+}
+function windowStart(iso){
+  const [y,m,d] = iso.split('-').map(Number);
+  return new Date(y, m-1, d, state.settings.dayStartHour, state.settings.dayStartMinute, 0, 0);
+}
+function windowEnd(iso){ return new Date(windowStart(iso).getTime() + 24*3600*1000); }
+function sortKey(hhmm){
+  const [h,m] = hhmm.split(':').map(Number);
+  let mins = h*60+m;
+  const ds = state.settings.dayStartHour*60 + state.settings.dayStartMinute;
+  if(mins < ds) mins += 1440;
+  return mins;
+}
+
+/* ---------------------------------------------------------------
+   3) مواقيت الصلاة (Aladhan API) — تُجلب شهريًا وتُخزَّن مؤقتًا
+   --------------------------------------------------------------- */
+async function ensurePrayerMonth(year, month){
+  const key = `${year}-${pad(month)}`;
+  if(state.prayerTimesCache[key]) return state.prayerTimesCache[key];
+  try{
+    const url = `https://api.aladhan.com/v1/calendarByCity/${year}/${month}?city=${encodeURIComponent(state.settings.city)}&country=${encodeURIComponent(state.settings.country)}&method=5`;
+    const res = await fetch(url);
+    const json = await res.json();
+    const map = {};
+    (json.data||[]).forEach(day=>{
+      const [gd,gm,gy] = day.date.gregorian.date.split('-');
+      const iso = `${gy}-${gm}-${gd}`;
+      const t = day.timings;
+      const clean = s => (s||'').split(' ')[0];
+      map[iso] = {Fajr:clean(t.Fajr), Dhuhr:clean(t.Dhuhr), Asr:clean(t.Asr), Maghrib:clean(t.Maghrib), Isha:clean(t.Isha)};
+    });
+    state.prayerTimesCache[key] = map;
+    saveState();
+    return map;
+  }catch(e){
+    console.warn('تعذّر جلب مواقيت الصلاة (قد يكون الاتصال بالإنترنت غير متاح). سيتم استخدام أوقات تقريبية.', e);
+    return null;
+  }
+}
+async function refreshAllPrayerMonths(){
+  const months = new Set(planDates().map(iso => iso.slice(0,7)));
+  for(const key of months){
+    const [y,m] = key.split('-').map(Number);
+    await ensurePrayerMonth(y,m);
+  }
+  render();
+}
+
+/* ---------------------------------------------------------------
+   4) منطق المهام: التوليد اليومي، الترتيب، الإنجاز
+   --------------------------------------------------------------- */
+function tasksForDate(iso){
+  const wd = weekdayOf(iso);
+  let list = state.tasks.filter(t=>{
+    if(t.repeatType==='daily') return true;
+    if(t.repeatType==='weekly') return (t.weekDays||[]).includes(wd);
+    if(t.repeatType==='dates') return (t.dates||[]).includes(iso);
+    return false;
+  });
+  list = list.map(t=>{
+    let start = t.startTime;
+    if(t.isPrayer){
+      const monthKey = iso.slice(0,7);
+      const cache = state.prayerTimesCache[monthKey];
+      if(cache && cache[iso] && cache[iso][t.prayerKey]) start = cache[iso][t.prayerKey];
+    }
+    return Object.assign({}, t, {resolvedStart:start});
+  });
+  const order = state.dayOrder[iso];
+  if(order && order.length){
+    list.sort((a,b)=>{
+      const ia = order.indexOf(a.id), ib = order.indexOf(b.id);
+      if(ia===-1 && ib===-1) return sortKey(a.resolvedStart)-sortKey(b.resolvedStart);
+      if(ia===-1) return 1;
+      if(ib===-1) return -1;
+      return ia-ib;
+    });
+  }else{
+    list.sort((a,b)=> sortKey(a.resolvedStart)-sortKey(b.resolvedStart));
+  }
+  return list;
+}
+function compKey(taskId, iso){ return taskId+'|'+iso; }
+function getStatus(taskId, iso){
+  const v = state.completions[compKey(taskId,iso)];
+  if(v===true) return 'done';
+  if(v===false) return 'missed';
+  return 'pending';
+}
+function toggleTask(taskId, iso){
+  const k = compKey(taskId, iso);
+  if(state.completions[k]===true) delete state.completions[k];
+  else state.completions[k]=true;
+  saveState();
+  render();
+}
+function checkMissedTasks(){
+  const now = new Date();
+  let changed=false;
+  planDates().forEach(iso=>{
+    if(windowEnd(iso) <= now){
+      tasksForDate(iso).forEach(t=>{
+        const k = compKey(t.id, iso);
+        if(!(k in state.completions)){ state.completions[k]=false; changed=true; }
+      });
+    }
+  });
+  if(changed) saveState();
+}
+function dayStats(iso){
+  const list = tasksForDate(iso);
+  let done=0, missed=0, pending=0;
+  list.forEach(t=>{
+    const s = getStatus(t.id, iso);
+    if(s==='done') done++; else if(s==='missed') missed++; else pending++;
+  });
+  const total = list.length;
+  const pct = total ? Math.round((done/total)*100) : 0;
+  return {done, missed, pending, total, pct};
+}
+function rangeStats(dates){
+  let sumPct=0, counted=0, totalDone=0, totalMissed=0;
+  dates.forEach(iso=>{
+    const s = dayStats(iso);
+    if(s.total>0){ sumPct+=s.pct; counted++; }
+    totalDone+=s.done; totalMissed+=s.missed;
+  });
+  return {avgPct: counted? Math.round(sumPct/counted):0, totalDone, totalMissed};
+}
+function hoursByCategory(){
+  let study=0, learning=0, total=0;
+  planDates().forEach(iso=>{
+    tasksForDate(iso).forEach(t=>{
+      if(getStatus(t.id, iso)==='done'){
+        total += t.duration||0;
+        if(t.category==='study') study += t.duration||0;
+        if(t.category==='learning') learning += t.duration||0;
+      }
+    });
+  });
+  return {study:(study/60).toFixed(1), learning:(learning/60).toFixed(1), total:(total/60).toFixed(1)};
+}
+
+/* ---------------------------------------------------------------
+   5) عناصر واجهة مشتركة
+   --------------------------------------------------------------- */
+function ringSVG(pct, size=56){
+  const r = size/2 - 5;
+  const c = 2*Math.PI*r;
+  const offset = c - (pct/100)*c;
+  const color = pct>=100 ? 'var(--green)' : pct>=50 ? 'var(--teal)' : 'var(--coral)';
+  return `<div class="ring-wrap" style="width:${size}px;height:${size}px;">
+    <svg width="${size}" height="${size}">
+      <circle cx="${size/2}" cy="${size/2}" r="${r}" stroke="var(--border)" stroke-width="5" fill="none"/>
+      <circle cx="${size/2}" cy="${size/2}" r="${r}" stroke="${color}" stroke-width="5" fill="none"
+        stroke-dasharray="${c}" stroke-dashoffset="${offset}" stroke-linecap="round"/>
+    </svg>
+    <div class="pct">${pct}%</div>
+  </div>`;
+}
+
+/* ---------------------------------------------------------------
+   6) الواجهة الرئيسية: التنقل بين التبويبات
+   --------------------------------------------------------------- */
+const TABS = [
+  {id:'day', label:'📅 اليوم'},
+  {id:'month', label:'🗂️ الخطة الشهرية'},
+  {id:'calendar', label:'📆 التقويم'},
+  {id:'stats', label:'📊 الإحصائيات'},
+  {id:'settings', label:'⚙️ الإعدادات'}
+];
+
+function render(){
+  const app = document.getElementById('app');
+  app.innerHTML = `
+    ${renderTopbar()}
+    ${renderTabs()}
+    <div class="fade-in">${renderActiveTab()}</div>
+  `;
+  attachGlobalHandlers();
+}
+
+function renderTopbar(){
+  return `
+  <div class="topbar">
+    <div class="brand">
+      <div class="mark">🕐</div>
+      <div>
+        <h1>مِرْساة</h1>
+        <span>مخطط الثلاثين يومًا</span>
+      </div>
+    </div>
+    <button class="theme-toggle" data-action="toggle-theme">${state.settings.theme==='dark'?'☀️ الوضع الفاتح':'🌙 الوضع الداكن'}</button>
+  </div>`;
+}
+function renderTabs(){
+  return `<nav class="tabs">
+    ${TABS.map(t=>`<button data-action="set-tab" data-tab="${t.id}" class="${state.ui.activeTab===t.id?'active':''}">${t.label}</button>`).join('')}
+  </nav>`;
+}
+function renderActiveTab(){
+  switch(state.ui.activeTab){
+    case 'day': return renderDayView();
+    case 'month': return renderMonthView();
+    case 'calendar': return renderCalendarView();
+    case 'stats': return renderStatsView();
+    case 'settings': return renderSettingsView();
+    default: return '';
+  }
+}
+
+/* ---------------------------------------------------------------
+   7) عرض اليوم
+   --------------------------------------------------------------- */
+function renderDayView(){
+  const iso = state.ui.selectedDate;
+  const list = tasksForDate(iso);
+  const stats = dayStats(iso);
+  const inPlan = planDates().includes(iso);
+
+  return `
+  <div class="card">
+    <div class="day-header">
+      <div class="nav-arrows">
+        <button class="nav-btn" data-action="day-prev">‹</button>
+        <button class="nav-btn" data-action="day-today" title="اليوم">●</button>
+        <button class="nav-btn" data-action="day-next">›</button>
+      </div>
+      <div>
+        <div class="date-title">${humanDate(iso)}</div>
+        <div class="date-sub">${inPlan? 'ضمن خطة الثلاثين يومًا' : 'خارج نطاق الخطة الحالية'} · بداية اليوم: ${pad(state.settings.dayStartHour)}:${pad(state.settings.dayStartMinute)}</div>
+      </div>
+      ${ringSVG(stats.pct)}
+    </div>
+    <div class="row" style="margin-bottom:12px;">
+      <span class="chip">منجزة: ${stats.done}</span>
+      <span class="chip">غير منجزة: ${stats.missed}</span>
+      <span class="chip">قيد الانتظار: ${stats.pending}</span>
+    </div>
+    <div class="task-list" id="taskList">
+      ${list.length? list.map(t=>renderTaskItem(t, iso)).join('') : '<div class="empty-note">لا توجد مهام في هذا اليوم بعد. أضف مهمة جديدة للبدء.</div>'}
+    </div>
+    <div style="margin-top:16px;">
+      <button class="add-fab" data-action="open-add-task" data-date="${iso}">＋ إضافة مهمة</button>
+    </div>
+  </div>`;
+}
+function renderTaskItem(t, iso){
+  const status = getStatus(t.id, iso);
+  const endMin = sortKey(t.resolvedStart) + (t.duration||0);
+  const endH = Math.floor((endMin%1440)/60), endM = (endMin%1440)%60;
+  const checkGlyph = status==='done' ? '✔' : status==='missed' ? '✖' : '';
+  return `
+  <div class="task-item ${status}" draggable="true" data-task-id="${t.id}" data-date="${iso}">
+    <div class="stripe" style="background:${t.color}"></div>
+    <div class="icon">${t.icon||'•'}</div>
+    <div class="info">
+      <div class="name">${t.name} ${t.taskType==='fixed'?'<span class="badge">ثابتة</span>':''}</div>
+      <div class="time">${t.resolvedStart} — ${pad(endH)}:${pad(endM)} (${t.duration} د)</div>
+    </div>
+    <div class="actions">
+      <button class="icon-btn" data-action="edit-task" data-id="${t.id}" title="تعديل">✎</button>
+      <button class="icon-btn" data-action="copy-task" data-id="${t.id}" title="نسخ إلى أيام">⧉</button>
+      <button class="icon-btn" data-action="delete-task" data-id="${t.id}" title="حذف">🗑</button>
+    </div>
+    <button class="check" data-action="toggle-task" data-id="${t.id}" data-date="${iso}">${checkGlyph}</button>
+  </div>`;
+}
+
+/* ---------------------------------------------------------------
+   8) الخطة الشهرية (بطاقات الـ30 يومًا)
+   --------------------------------------------------------------- */
+function renderMonthView(){
+  const dates = planDates();
+  return `
+  <div class="card">
+    <h2 style="margin-top:0;">الخطة الشهرية (30 يومًا)</h2>
+    <div class="row" style="margin-bottom:14px;">
+      <div class="field grow">
+        <label>تاريخ بداية الخطة</label>
+        <input type="text" value="${state.planStartDate}" data-field="planStartDate" data-action="update-plan-start" placeholder="YYYY-MM-DD"/>
+      </div>
+    </div>
+    <div class="month-grid">
+      ${dates.map(iso=>{
+        const stats = dayStats(iso);
+        const list = tasksForDate(iso);
+        const isToday = iso===todayISO();
+        return `
+        <div class="day-card ${isToday?'today':''}" data-action="goto-day" data-date="${iso}">
+          <div class="dc-head">
+            <div class="dc-num">${dateObj(iso).getDate()} ${MONTH_NAMES[dateObj(iso).getMonth()]}</div>
+            <div style="font-size:12px;opacity:.6">${WEEKDAY_NAMES[weekdayOf(iso)]}</div>
+          </div>
+          <div class="dc-mini">
+            ${list.slice(0,10).map(t=>{
+              const s = getStatus(t.id, iso);
+              const c = s==='done'?'var(--green)': s==='missed'?'var(--coral)': t.color;
+              return `<span class="dot" style="background:${c}" title="${t.name}"></span>`;
+            }).join('')}
+          </div>
+          <div class="dc-pct">${stats.done}/${stats.total} منجزة · ${stats.pct}%</div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+/* ---------------------------------------------------------------
+   9) التقويم الشهري
+   --------------------------------------------------------------- */
+function monthsInPlan(){
+  const map = new Map();
+  planDates().forEach(iso=>{
+    const [y,m] = iso.split('-').map(Number);
+    map.set(`${y}-${pad(m)}`, {year:y, month:m});
+  });
+  return [...map.values()];
+}
+function renderCalendarView(){
+  const months = monthsInPlan();
+  const planSet = new Set(planDates());
+  const now = new Date();
+  return `<div class="card">
+    <h2 style="margin-top:0;">التقويم</h2>
+    ${months.map(({year,month})=>{
+      const firstDay = new Date(year, month-1, 1);
+      const daysInMonth = new Date(year, month, 0).getDate();
+      const leading = firstDay.getDay();
+      let cells = '';
+      for(let i=0;i<leading;i++) cells += `<div class="cal-cell empty"></div>`;
+      for(let d=1; d<=daysInMonth; d++){
+        const iso = `${year}-${pad(month)}-${pad(d)}`;
+        const inPlan = planSet.has(iso);
+        let cls = 'cal-cell';
+        if(inPlan){
+          cls += ' in-plan';
+          if(windowEnd(iso) <= now){
+            const s = dayStats(iso);
+            cls += s.total>0 && s.pct===100 ? ' done-day' : ' missed-day';
+          }
+        }
+        if(iso===todayISO()) cls += ' today-cell';
+        cells += `<div class="${cls}" ${inPlan?`data-action="goto-day" data-date="${iso}"`:''}>${d}</div>`;
+      }
+      return `<div class="cal-month-title">${MONTH_NAMES[month-1]} ${year}</div>
+      <div class="cal-grid">
+        ${WEEKDAY_NAMES.map(w=>`<div class="cal-weekday">${w.slice(0,3)}</div>`).join('')}
+        ${cells}
+      </div>`;
+    }).join('')}
+    <div class="row" style="margin-top:16px;font-size:12px;opacity:.75;">
+      <span>🟩 يوم مكتمل</span><span>🟥 يوم غير مكتمل</span><span>🟨 حدود اليوم الحالي</span>
+    </div>
+  </div>`;
+}
+
+/* ---------------------------------------------------------------
+   10) الإحصائيات
+   --------------------------------------------------------------- */
+function renderStatsView(){
+  const dates = planDates();
+  const today = todayISO();
+  const elapsed = dates.filter(d => d<=today);
+  const last7 = elapsed.slice(-7);
+  const monthStats = rangeStats(elapsed);
+  const weekStats = rangeStats(last7);
+  const hrs = hoursByCategory();
+  const doneDays = elapsed.filter(d => dayStats(d).total>0 && dayStats(d).pct===100).length;
+  const missedDays = elapsed.filter(d => dayStats(d).total>0 && dayStats(d).pct<100 && windowEnd(d)<=new Date()).length;
+
+  return `<div class="card">
+    <h2 style="margin-top:0;">لوحة الإحصائيات</h2>
+    <div class="stat-grid">
+      <div class="stat-box"><div class="stat-num">${doneDays}</div><div class="stat-label">أيام مكتملة</div></div>
+      <div class="stat-box"><div class="stat-num">${missedDays}</div><div class="stat-label">أيام غير مكتملة</div></div>
+      <div class="stat-box"><div class="stat-num">${hrs.study}</div><div class="stat-label">إجمالي ساعات الدراسة</div></div>
+      <div class="stat-box"><div class="stat-num">${hrs.learning}</div><div class="stat-label">إجمالي ساعات التعلم</div></div>
+      <div class="stat-box"><div class="stat-num">${hrs.total}</div><div class="stat-label">إجمالي ساعات الإنجاز</div></div>
+      <div class="stat-box"><div class="stat-num">${monthStats.avgPct}%</div><div class="stat-label">نسبة الالتزام (30 يومًا)</div></div>
+      <div class="stat-box"><div class="stat-num">${weekStats.avgPct}%</div><div class="stat-label">نسبة الالتزام الأسبوعية</div></div>
+      <div class="stat-box"><div class="stat-num">${dayStats(today).pct}%</div><div class="stat-label">نسبة الالتزام اليومية</div></div>
+    </div>
+    <h3>مخطط التقدّم اليومي</h3>
+    <div class="bars">
+      ${dates.map(iso=>{
+        const s = dayStats(iso);
+        const h = Math.max(s.pct, 2);
+        const cls = s.pct>=80?'':s.pct>=40?'mid':'low';
+        return `<div class="bar ${cls}" style="height:${h}%" title="${iso}: ${s.pct}%"></div>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+/* ---------------------------------------------------------------
+   11) الإعدادات
+   --------------------------------------------------------------- */
+function renderSettingsView(){
+  return `<div class="card">
+    <h2 style="margin-top:0;">الإعدادات</h2>
+    <div class="row">
+      <div class="field grow">
+        <label>وقت بداية اليوم</label>
+        <input type="time" value="${pad(state.settings.dayStartHour)}:${pad(state.settings.dayStartMinute)}" data-action="update-day-start"/>
+      </div>
+      <div class="field grow">
+        <label>المدينة (لمواقيت الصلاة)</label>
+        <input type="text" value="${state.settings.city}" data-action="update-city" placeholder="مثال: الإسكندرية"/>
+      </div>
+      <div class="field grow">
+        <label>الدولة</label>
+        <input type="text" value="${state.settings.country}" data-action="update-country" placeholder="مثال: مصر"/>
+      </div>
+    </div>
+    <button class="btn primary" data-action="refresh-prayers">تحديث مواقيت الصلاة الآن</button>
+
+    <hr style="border:none;border-top:1px solid var(--border);margin:20px 0;">
+
+    <h3>الإشعارات</h3>
+    <p style="font-size:13px;opacity:.7;">يلزم السماح بالإشعارات من المتصفح ليعمل التذكير قبل المهام.</p>
+    <button class="btn ghost" data-action="request-notify">تفعيل إذن الإشعارات (${Notification && Notification.permission==='granted' ? 'مُفعّل ✔' : 'غير مُفعّل'})</button>
+
+    <hr style="border:none;border-top:1px solid var(--border);margin:20px 0;">
+
+    <h3>البيانات</h3>
+    <div class="row">
+      <button class="btn ghost" data-action="export-data">⬇️ تصدير البيانات (JSON)</button>
+      <label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer;">
+        ⬆️ استيراد البيانات
+        <input type="file" accept="application/json" id="importInput" style="display:none;">
+      </label>
+      <button class="btn danger" data-action="reset-data">إعادة تعيين كل البيانات</button>
+    </div>
+    <p style="font-size:12px;opacity:.6;margin-top:10px;">
+      يتم حفظ بياناتك تلقائيًا داخل هذا المتصفح (Local Storage). عند فتح الملف في متصفح آخر أو مسح بيانات المتصفح،
+      استخدم زر التصدير لأخذ نسخة احتياطية، وزر الاستيراد لاستعادتها.
+    </p>
+  </div>`;
+}
+
+/* ---------------------------------------------------------------
+   12) نافذة إضافة / تعديل مهمة
+   --------------------------------------------------------------- */
+const EMOJI_SET = ['📖','🎓','💧','🏃','🍎','📝','🎯','⭐','🧘','💼','🛌','🎨','💻','🧹','🕌','☕'];
+let editingTaskId = null; // null = إضافة جديدة
+
+function openTaskModal(taskId){
+  editingTaskId = taskId || null;
+  const t = taskId ? state.tasks.find(x=>x.id===taskId) : {
+    name:'', icon:'📝', color:'#2F6F6B', startTime:'09:00', duration:30,
+    repeatType:'daily', weekDays:[], dates:[], taskType:'temporary', category:'general',
+    notify:{enabled:false, before:[]}
+  };
+  const overlay = document.getElementById('overlay');
+  document.getElementById('modalBody').innerHTML = `
+    <h3>${taskId? 'تعديل المهمة' : 'إضافة مهمة جديدة'}</h3>
+    <div class="field">
+      <label>اسم المهمة</label>
+      <input type="text" id="f-name" value="${t.name}" placeholder="مثال: قراءة كتاب">
+    </div>
+    <div class="row">
+      <div class="field grow">
+        <label>وقت البداية</label>
+        <input type="time" id="f-start" value="${t.startTime}" ${t.isPrayer?'disabled title="يُحدَّد تلقائيًا حسب مواقيت الصلاة"':''}>
+      </div>
+      <div class="field grow">
+        <label>المدة (دقيقة)</label>
+        <input type="number" id="f-duration" min="5" step="5" value="${t.duration}">
+      </div>
+      <div class="field">
+        <label>اللون</label>
+        <input type="color" id="f-color" value="${t.color}">
+      </div>
+    </div>
+    <div class="field">
+      <label>الأيقونة</label>
+      <div class="emoji-row" id="f-emoji-row">
+        ${EMOJI_SET.map(e=>`<button type="button" class="emoji-btn ${t.icon===e?'selected':''}" data-emoji="${e}">${e}</button>`).join('')}
+      </div>
+    </div>
+    <div class="field">
+      <label>التكرار</label>
+      <select id="f-repeat">
+        <option value="daily" ${t.repeatType==='daily'?'selected':''}>يوميًا</option>
+        <option value="weekly" ${t.repeatType==='weekly'?'selected':''}>أيام محددة أسبوعيًا</option>
+        <option value="dates" ${t.repeatType==='dates'?'selected':''}>تواريخ محددة فقط</option>
+      </select>
+    </div>
+    <div class="field" id="weekDaysField" style="display:${t.repeatType==='weekly'?'block':'none'}">
+      <label>أيام الأسبوع</label>
+      <div class="chips" id="f-weekdays">
+        ${WEEKDAY_NAMES.map((w,i)=>`<span class="chip ${(t.weekDays||[]).includes(i)?'selected':''}" data-wd="${i}">${w}</span>`).join('')}
+      </div>
+    </div>
+    <div class="field">
+      <label>نوع المهمة</label>
+      <select id="f-type">
+        <option value="fixed" ${t.taskType==='fixed'?'selected':''}>ثابتة</option>
+        <option value="temporary" ${t.taskType==='temporary'?'selected':''}>مؤقتة</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>التصنيف (للإحصائيات)</label>
+      <select id="f-category">
+        <option value="general" ${t.category==='general'?'selected':''}>عام</option>
+        <option value="study" ${t.category==='study'?'selected':''}>دراسة</option>
+        <option value="learning" ${t.category==='learning'?'selected':''}>تعلّم</option>
+        <option value="worship" ${t.category==='worship'?'selected':''}>عبادة</option>
+      </select>
+    </div>
+    <div class="field">
+      <label><input type="checkbox" id="f-notify-enabled" ${t.notify&&t.notify.enabled?'checked':''}> تفعيل تنبيه لهذه المهمة</label>
+      <div class="chips" id="f-notify-before" style="margin-top:8px;">
+        ${[5,10,15,30,60].map(m=>`<span class="chip ${(t.notify&&t.notify.before||[]).includes(m)?'selected':''}" data-min="${m}">${m===60?'ساعة':m+' د'}</span>`).join('')}
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" data-action="close-modal">إلغاء</button>
+      <button class="btn primary" data-action="save-task" data-date="${state.ui.selectedDate}">حفظ</button>
+    </div>
+  `;
+  overlay.classList.add('open');
+
+  // مستمعات محلية داخل النافذة المنبثقة
+  document.getElementById('f-repeat').addEventListener('change', e=>{
+    document.getElementById('weekDaysField').style.display = e.target.value==='weekly' ? 'block' : 'none';
+  });
+  document.querySelectorAll('#f-emoji-row .emoji-btn').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      document.querySelectorAll('#f-emoji-row .emoji-btn').forEach(x=>x.classList.remove('selected'));
+      b.classList.add('selected');
+    });
+  });
+  document.querySelectorAll('#f-weekdays .chip').forEach(c=>{
+    c.addEventListener('click', ()=> c.classList.toggle('selected'));
+  });
+  document.querySelectorAll('#f-notify-before .chip').forEach(c=>{
+    c.addEventListener('click', ()=> c.classList.toggle('selected'));
+  });
+}
+function closeModal(){
+  document.getElementById('overlay').classList.remove('open');
+  editingTaskId = null;
+}
+function saveTaskFromModal(){
+  const name = document.getElementById('f-name').value.trim();
+  if(!name){ showToast('يرجى إدخال اسم للمهمة'); return; }
+  const selectedEmoji = document.querySelector('#f-emoji-row .emoji-btn.selected');
+  const weekDays = [...document.querySelectorAll('#f-weekdays .chip.selected')].map(c=>+c.dataset.wd);
+  const notifyBefore = [...document.querySelectorAll('#f-notify-before .chip.selected')].map(c=>+c.dataset.min);
+
+  const payload = {
+    name,
+    startTime: document.getElementById('f-start').value || '09:00',
+    duration: +document.getElementById('f-duration').value || 30,
+    color: document.getElementById('f-color').value,
+    icon: selectedEmoji ? selectedEmoji.dataset.emoji : '📝',
+    repeatType: document.getElementById('f-repeat').value,
+    weekDays,
+    taskType: document.getElementById('f-type').value,
+    category: document.getElementById('f-category').value,
+    notify:{ enabled: document.getElementById('f-notify-enabled').checked, before: notifyBefore }
+  };
+
+  if(editingTaskId){
+    const idx = state.tasks.findIndex(t=>t.id===editingTaskId);
+    if(idx>-1) state.tasks[idx] = Object.assign({}, state.tasks[idx], payload);
+  }else{
+    const id = 'task_'+Date.now()+'_'+Math.floor(Math.random()*1000);
+    const dates = payload.repeatType==='dates' ? [state.ui.selectedDate] : [];
+    state.tasks.push(Object.assign({id, isPrayer:false, dates}, payload));
+  }
+  saveState();
+  closeModal();
+  render();
+  showToast('تم حفظ المهمة');
+}
+function deleteTask(taskId){
+  if(!confirm('هل تريد حذف هذه المهمة نهائيًا؟')) return;
+  state.tasks = state.tasks.filter(t=>t.id!==taskId);
+  saveState();
+  render();
+  showToast('تم حذف المهمة');
+}
+
+/* ---------------------------------------------------------------
+   13) نسخ مهمة إلى عدة أيام
+   --------------------------------------------------------------- */
+function openCopyModal(taskId){
+  const t = state.tasks.find(x=>x.id===taskId);
+  if(!t) return;
+  const dates = planDates();
+  document.getElementById('modalBody').innerHTML = `
+    <h3>نسخ "${t.name}" إلى أيام أخرى</h3>
+    <p style="font-size:13px;opacity:.7;">سيتم إنشاء مهمة جديدة مستقلة بنفس الخصائص في الأيام المختارة.</p>
+    <div class="chips" id="copy-days" style="max-height:260px;overflow:auto;">
+      ${dates.map(iso=>`<span class="chip" data-date="${iso}">${dateObj(iso).getDate()} ${MONTH_NAMES[dateObj(iso).getMonth()]}</span>`).join('')}
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" data-action="close-modal">إلغاء</button>
+      <button class="btn primary" data-action="confirm-copy" data-id="${taskId}">نسخ</button>
+    </div>
+  `;
+  document.getElementById('overlay').classList.add('open');
+  document.querySelectorAll('#copy-days .chip').forEach(c=>{
+    c.addEventListener('click', ()=> c.classList.toggle('selected'));
+  });
+}
+function confirmCopy(taskId){
+  const t = state.tasks.find(x=>x.id===taskId);
+  const chosen = [...document.querySelectorAll('#copy-days .chip.selected')].map(c=>c.dataset.date);
+  if(!chosen.length){ showToast('اختر يومًا واحدًا على الأقل'); return; }
+  const clone = Object.assign({}, t, {
+    id: 'task_'+Date.now()+'_'+Math.floor(Math.random()*1000),
+    repeatType:'dates', dates: chosen, isPrayer:false
+  });
+  state.tasks.push(clone);
+  saveState();
+  closeModal();
+  render();
+  showToast('تم نسخ المهمة إلى الأيام المختارة');
+}
+
+/* ---------------------------------------------------------------
+   14) السحب والإفلات لإعادة الترتيب داخل اليوم
+   --------------------------------------------------------------- */
+let dragTaskId = null;
+function attachDragHandlers(){
+  document.querySelectorAll('.task-item').forEach(el=>{
+    el.addEventListener('dragstart', ()=>{ dragTaskId = el.dataset.taskId; });
+    el.addEventListener('dragover', e=> e.preventDefault());
+    el.addEventListener('drop', e=>{
+      e.preventDefault();
+      const targetId = el.dataset.taskId;
+      const iso = el.dataset.date;
+      if(!dragTaskId || dragTaskId===targetId) return;
+      const list = tasksForDate(iso).map(t=>t.id);
+      const from = list.indexOf(dragTaskId);
+      const to = list.indexOf(targetId);
+      if(from===-1||to===-1) return;
+      list.splice(from,1);
+      list.splice(to,0,dragTaskId);
+      state.dayOrder[iso] = list;
+      saveState();
+      render();
+    });
+  });
+}
+
+/* ---------------------------------------------------------------
+   15) الإشعارات
+   --------------------------------------------------------------- */
+const firedNotifications = new Set();
+function notifTick(){
+  if(typeof Notification==='undefined' || Notification.permission!=='granted') return;
+  const now = new Date();
+  const iso = todayISO();
+  tasksForDate(iso).forEach(t=>{
+    if(!t.notify || !t.notify.enabled) return;
+    const [h,m] = t.resolvedStart.split(':').map(Number);
+    const taskTime = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0, 0);
+    (t.notify.before||[]).forEach(minBefore=>{
+      const triggerTime = new Date(taskTime.getTime() - minBefore*60000);
+      const diff = now - triggerTime;
+      const fireKey = `${t.id}|${iso}|${minBefore}`;
+      if(diff>=0 && diff<20000 && !firedNotifications.has(fireKey)){
+        firedNotifications.add(fireKey);
+        try{ new Notification('تذكير: '+t.name, {body:`يبدأ الساعة ${t.resolvedStart} (خلال ${minBefore} دقيقة)`}); }catch(e){}
+      }
+    });
+  });
+}
+
+/* ---------------------------------------------------------------
+   16) التصدير / الاستيراد / إعادة التعيين
+   --------------------------------------------------------------- */
+function exportData(){
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `time-planner-backup-${todayISO()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+function importData(file){
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const parsed = JSON.parse(reader.result);
+      state = Object.assign(defaultState(), parsed, {
+        settings: Object.assign(defaultState().settings, parsed.settings),
+        ui: Object.assign(defaultState().ui, parsed.ui||{})
+      });
+      saveState();
+      render();
+      showToast('تم استيراد البيانات بنجاح');
+    }catch(e){
+      showToast('ملف غير صالح، تعذّر الاستيراد');
+    }
+  };
+  reader.readAsText(file);
+}
+function resetData(){
+  if(!confirm('سيتم حذف جميع البيانات والعودة إلى الإعدادات الافتراضية. متابعة؟')) return;
+  state = defaultState();
+  saveState();
+  render();
+  refreshAllPrayerMonths();
+}
+
+/* ---------------------------------------------------------------
+   17) معالجة الأحداث (Event Delegation)
+   --------------------------------------------------------------- */
+function attachGlobalHandlers(){
+  document.getElementById('app').onclick = (e)=>{
+    const el = e.target.closest('[data-action]');
+    if(!el) return;
+    const action = el.dataset.action;
+    switch(action){
+      case 'toggle-theme':
+        state.settings.theme = state.settings.theme==='dark' ? 'light' : 'dark';
+        document.body.classList.toggle('dark', state.settings.theme==='dark');
+        saveState(); render(); break;
+      case 'set-tab':
+        state.ui.activeTab = el.dataset.tab; saveState(); render(); break;
+      case 'day-prev':
+        state.ui.selectedDate = addDays(state.ui.selectedDate, -1); saveState(); render(); break;
+      case 'day-next':
+        state.ui.selectedDate = addDays(state.ui.selectedDate, 1); saveState(); render(); break;
+      case 'day-today':
+        state.ui.selectedDate = todayISO(); saveState(); render(); break;
+      case 'goto-day':
+        state.ui.selectedDate = el.dataset.date; state.ui.activeTab='day'; saveState(); render(); break;
+      case 'toggle-task':
+        toggleTask(el.dataset.id, el.dataset.date); break;
+      case 'open-add-task':
+        openTaskModal(null); break;
+      case 'edit-task':
+        openTaskModal(el.dataset.id); break;
+      case 'delete-task':
+        deleteTask(el.dataset.id); break;
+      case 'copy-task':
+        openCopyModal(el.dataset.id); break;
+      case 'close-modal':
+        closeModal(); break;
+      case 'save-task':
+        saveTaskFromModal(); break;
+      case 'confirm-copy':
+        confirmCopy(el.dataset.id); break;
+      case 'refresh-prayers':
+        refreshAllPrayerMonths(); showToast('جارٍ تحديث مواقيت الصلاة…'); break;
+      case 'request-notify':
+        if(typeof Notification!=='undefined'){
+          Notification.requestPermission().then(()=>render());
+        } break;
+      case 'export-data':
+        exportData(); break;
+      case 'reset-data':
+        resetData(); break;
+    }
+  };
+
+  document.getElementById('app').onchange = (e)=>{
+    if(e.target.id==='importInput' && e.target.files[0]){
+      importData(e.target.files[0]);
+    }
+    if(e.target.dataset && e.target.dataset.action==='update-day-start'){
+      const [h,m] = e.target.value.split(':').map(Number);
+      state.settings.dayStartHour = h; state.settings.dayStartMinute = m;
+      saveState(); render();
+    }
+    if(e.target.dataset && e.target.dataset.action==='update-city'){
+      state.settings.city = e.target.value; saveState();
+    }
+    if(e.target.dataset && e.target.dataset.action==='update-country'){
+      state.settings.country = e.target.value; saveState();
+    }
+    if(e.target.dataset && e.target.dataset.action==='update-plan-start'){
+      if(/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)){
+        state.planStartDate = e.target.value; saveState(); refreshAllPrayerMonths();
+      }
+    }
+  };
+
+  attachDragHandlers();
+  document.body.classList.toggle('dark', state.settings.theme==='dark');
+}
+
+/* ---------------------------------------------------------------
+   18) نقطة الانطلاق (Init)
+   --------------------------------------------------------------- */
+function init(){
+  document.body.classList.toggle('dark', state.settings.theme==='dark');
+  checkMissedTasks();
+  render();
+  refreshAllPrayerMonths();
+  setInterval(()=>{ checkMissedTasks(); render(); }, 60000); // فحص دوري كل دقيقة
+  setInterval(notifTick, 15000); // فحص الإشعارات كل 15 ثانية
+}
+init();
+
+// تسجيل الخدمة العاملة (Service Worker) لتفعيل العمل دون اتصال بعد التثبيت
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js').catch((e) => {
+      console.warn('تعذّر تسجيل الخدمة العاملة (قد يكون السبب فتح الملف مباشرة بدون استضافة):', e);
+    });
+  });
+}
+</script>
+</body>
+</html>
